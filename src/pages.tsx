@@ -1,17 +1,16 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { artifacts, byId, centuryLabel, centuryOf, hallShort, halls, images, imagesOf, type Artifact, type Img } from './data/museum'
+import { SHORT_TOUR, artifacts, byId, centuryLabel, centuryOf, hallShort, halls, images, imagesOf, type Artifact, type Img } from './data/museum'
 import { abroad, KZ_PATH, MAP_H, MAP_W, project, sites, type Role, type Site } from './data/geo'
 import { levelName, makeGame, QUIZ_LEN, score, titleFor, type Round } from './data/quiz'
 import { useT, type Key } from './i18n'
 import { filterArtifacts, HAS_3D, MATERIALS, type Filters } from './search'
-import { ArtifactCard, ArtifactMedia, AudioPlayer, Credit, Icon, StatusBadge, openGuide, pad, roman, useApp } from './components'
+import { ArtifactCard, ArtifactMedia, AudioPlayer, Credit, Icon, StatusBadge, openGuide, pad, roman, smallOf, srcSetOf, useApp } from './components'
 import { Cols, HERO_OF, hallRange, StoryNav, useStory } from './home'
 import { periodShort } from './gallery'
 
 const Taykazan3D = lazy(() => import('./taykazan3d'))
 
 /** Қысқа экскурсия. Дәптер A01, A05, A09 ұсынады; A09 толық расталмағандықтан A06 (DECISIONS D-07). */
-export const SHORT_TOUR = ['A01', 'A05', 'A06']
 const query = () => new URLSearchParams(location.hash.split('?')[1] ?? '')
 
 // ─────────────────────────── Залдар беті ───────────────────────────
@@ -28,7 +27,7 @@ export function HallsPage() {
             const a = byId(HERO_OF[h.id])!, im = imagesOf(a.id)[0]
             return (
               <div key={h.id} className={`story-obj hobj h${h.id} ${ch === i ? 'on' : ''}`} aria-hidden="true">
-                <img src={im.cut?.src ?? im.src} alt="" decoding="async" draggable={false} fetchPriority={i === 0 ? 'high' : undefined} />
+                <img src={(im.cut ?? im).src} srcSet={srcSetOf((im.cut ?? im).src, (im.cut ?? im).w)} sizes="(max-width: 767px) 100vw, 46vw" alt="" decoding="async" draggable={false} fetchPriority={i === 0 ? 'high' : undefined} />
               </div>
             )
           })}
@@ -77,7 +76,7 @@ function Thumb({ id }: { id: string }) {
   const im = imagesOf(id)[0], v = im?.cut ?? im
   return (
     <span className="hidx-thumb" aria-hidden="true">
-      {v ? <img src={v.src} alt="" loading="lazy" decoding="async" className={im.cut ? undefined : 'media-photo'} />
+      {v ? <img src={smallOf(v.src, v.w)} alt="" loading="lazy" decoding="async" className={im.cut ? undefined : 'media-photo'} />
         : <svg viewBox="0 0 120 160" width="22"><path d="M20 150V62a40 40 0 0 1 80 0v88" fill="none" stroke="#C6A56C" strokeWidth="6" /></svg>}
     </span>
   )
@@ -196,7 +195,8 @@ function MediaViewer({ a }: { a: Artifact }) {
         {view === '3d' ? (
           <Suspense fallback={<p className="viewer-loading">{t('loading3d')}</p>}><Taykazan3D a={a} /></Suspense>
         ) : (
-          <img key={view.im.src + view.cut} className={view.cut ? 'media-cut' : 'media-photo'} src={view.cut ? view.im.cut!.src : view.im.src}
+          <img key={view.im.src + view.cut} className={view.cut ? 'media-cut' : 'media-photo'} src={view.cut ? view.im.cut!.src : view.im.src} sizes="(max-width: 900px) 92vw, 50vw"
+            srcSet={view.cut ? srcSetOf(view.im.cut!.src, view.im.cut!.w) : srcSetOf(view.im.src, view.im.w)}
             width={view.cut ? view.im.cut!.w : view.im.w} height={view.cut ? view.im.cut!.h : view.im.h} alt={view.im.alt[lang]} decoding="async" />
         )}
       </div>
@@ -204,7 +204,7 @@ function MediaViewer({ a }: { a: Artifact }) {
         {views.length > 1 && <div className="thumbs" role="group" aria-label={t('photoView')}>
           {views.map((x, i) => (
             <button key={i} aria-pressed={i === v} onClick={() => setV(i)} aria-label={x === '3d' ? t('view3d') : `${t('photoView')} ${i + 1}`}>
-              {x === '3d' ? <><Icon name="cube" /><span>3D</span></> : <img src={x.cut ? x.im.cut!.src : x.im.src} alt="" loading="lazy" />}
+              {x === '3d' ? <><Icon name="cube" /><span>3D</span></> : <img src={x.cut ? smallOf(x.im.cut!.src, x.im.cut!.w) : smallOf(x.im.src, x.im.w)} alt="" loading="lazy" />}
             </button>
           ))}
         </div>}

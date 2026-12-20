@@ -4,6 +4,10 @@
 Қазақстанның тарихи жәдігерлерінің интерактивті виртуалды музейі.
 Абай атындағы ҚазҰПУ, «Жасанды интеллект негіздері», №9 AI Museum, 2026–2027.
 
+**Сайт:** https://mura-ai-hazel.vercel.app · **Код:** https://github.com/sssakee/mura-ai
+
+`main` тармағына push жасалса, Vercel сайтты автоматты түрде қайта жариялайды (Hobby тарифі, 0 ₸).
+
 ## Іске қосу
 Қажет: Node.js 20+ (тексерілді: 26.5.0).
 
@@ -12,6 +16,7 @@ npm install
 npm run dev       # http://localhost:5173
 npm run check     # типтер + тесттер + жинақ
 npm run build && npm run preview   # дайын жинақты интернетсіз көру (http://localhost:4173)
+node scripts/e2e.mjs [URL]         # барлық функцияның тесті (headless Chrome); әдепкі URL — localhost:4173
 ```
 
 ## Интернетсіз көрсету (қорғау күні)

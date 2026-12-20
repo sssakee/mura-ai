@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { artifacts, byId, centuryLabel, centuryOf, halls, imagesOf, type Hall } from './data/museum'
 import { useT } from './i18n'
-import { ArtifactMedia, Icon, pad } from './components'
+import { ArtifactMedia, Icon, pad, srcSetOf } from './components'
 
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -74,6 +74,7 @@ function Story() {
   const { lang, t } = useT()
   const tk = byId('A05')!
   const im = imagesOf('A05')[0]
+  const [mask, setMask] = useState('') // жарық маскасы — img нақты жүктеген нұсқамен бірдей (екінші жүктеу болмасын)
   const { ref, ch, go } = useStory(3)
   const created = tk.place.created![lang].split(' (')[0]
   return (
@@ -81,8 +82,9 @@ function Story() {
       <div className="story-stage">
         <div className="ring story-ring" aria-hidden="true" />
         <div className="story-obj tk" aria-hidden="true">
-          <img src={im.cut!.src} width={im.cut!.w} height={im.cut!.h} alt="" fetchPriority="high" decoding="async" draggable={false} />
-          <span className="tk-light" style={{ WebkitMaskImage: `url(${im.cut!.src})`, maskImage: `url(${im.cut!.src})` }} />
+          <img src={im.cut!.src} srcSet={srcSetOf(im.cut!.src, im.cut!.w)} sizes="(max-width: 767px) 100vw, 46vw" width={im.cut!.w} height={im.cut!.h} alt="" fetchPriority="high" decoding="async" draggable={false}
+            onLoad={e => setMask(e.currentTarget.currentSrc)} />
+          {mask && <span className="tk-light" style={{ WebkitMaskImage: `url(${mask})`, maskImage: `url(${mask})` }} />}
           <span className="tk-shadow" />
         </div>
         <Cols />
@@ -137,7 +139,7 @@ function HallPanels() {
           onMouseEnter={() => setOn(h.id)} onFocus={() => setOn(h.id)}>
           <span className="panel-glow" aria-hidden="true" />
           <span className="panel-n" aria-hidden="true">{pad(h.id)}</span>
-          <span className="panel-obj" aria-hidden="true"><ArtifactMedia a={byId(HERO_OF[h.id])!} sizes="360px" /></span>
+          <span className="panel-obj" aria-hidden="true"><ArtifactMedia a={byId(HERO_OF[h.id])!} sizes="140px" /></span>
           <span className="panel-body">
             <span className="panel-era">{h.era[lang]} · {hallRange(h)}</span>
             <span className="panel-t">{h.title[lang]}</span>

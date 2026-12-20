@@ -1,14 +1,23 @@
-import { StrictMode, useCallback, useEffect } from 'react'
+import { lazy, StrictMode, Suspense, useCallback, useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
 import './fonts.css'
 import './styles.css'
-import { byId } from './data/museum'
+import { byId, SHORT_TOUR } from './data/museum'
 import { LangCtx, useLangState } from './i18n'
 import { useRoute, useStoredList } from './store'
 import { AppCtx, Layout } from './components'
 import { Home } from './home'
 import { Gallery, type Scope } from './gallery'
-import { About, ArtifactPage, Catalog, Collection, HallsPage, MapPage, NotFound, Quiz, SHORT_TOUR } from './pages'
+// Басты беттен басқа беттер (карта шекарасы, викторина сұрақтары т.б.) — бөлек chunk: басты бет жылдамырақ ашылады
+const pages = () => import('./pages')
+const About = lazy(() => pages().then(m => ({ default: m.About })))
+const ArtifactPage = lazy(() => pages().then(m => ({ default: m.ArtifactPage })))
+const Catalog = lazy(() => pages().then(m => ({ default: m.Catalog })))
+const Collection = lazy(() => pages().then(m => ({ default: m.Collection })))
+const HallsPage = lazy(() => pages().then(m => ({ default: m.HallsPage })))
+const MapPage = lazy(() => pages().then(m => ({ default: m.MapPage })))
+const NotFound = lazy(() => pages().then(m => ({ default: m.NotFound })))
+const Quiz = lazy(() => pages().then(m => ({ default: m.Quiz })))
 
 const scopeOf = (s?: string): Scope | null => (!s || s === 'all' ? 'all' : s === 'fav' ? 'fav' : ['1', '2', '3'].includes(s) ? (Number(s) as 1 | 2 | 3) : null)
 
@@ -42,7 +51,7 @@ function App() {
   return (
     <LangCtx.Provider value={langState}>
       <AppCtx.Provider value={{ favs: favs.list, toggleFav: favs.toggle, clearFavs: favs.clear, viewed: viewed.list, markViewed, clearViewed: viewed.clear }}>
-        <Layout route={route}><Page route={route} /></Layout>
+        <Layout route={route}><Suspense fallback={<div className="page" />}><Page route={route} /></Suspense></Layout>
       </AppCtx.Provider>
     </LangCtx.Provider>
   )

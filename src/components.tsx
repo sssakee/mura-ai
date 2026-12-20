@@ -67,6 +67,14 @@ export function StatusBadge({ a }: { a: Artifact }) {
   return <span className={`badge badge-${a.verification}`}>{t(`status_${a.verification}` as Key)}</span>
 }
 
+/** srcset: scripts/variants.sh жасайтын 240/480/800 px нұсқалары (ережесі бірдей: түпнұсқадан ≥15 % кіші) */
+export function srcSetOf(src: string, w: number) {
+  const vs = [240, 480, 800].filter(v => v * 100 < w * 85)
+  return vs.length ? [...vs.map(v => `${src.replace(/\.webp$/, `-${v}.webp`)} ${v}w`), `${src} ${w}w`].join(', ') : undefined
+}
+/** Ең кіші нұсқа (нобайларға) */
+export const smallOf = (src: string, w: number) => (w * 85 > 24000 ? src.replace(/\.webp$/, '-240.webp') : src)
+
 /** Жәдігердің басты бейнесі: фоны алынған нұсқа, болмаса фото, болмаса «көрнекі нобай» */
 export function ArtifactMedia({ a, prefer = 'cut', eager, sizes = '360px' }: { a: Artifact; prefer?: 'cut' | 'photo'; eager?: boolean; sizes?: string }) {
   const { lang, t } = useT()
@@ -81,7 +89,7 @@ export function ArtifactMedia({ a, prefer = 'cut', eager, sizes = '360px' }: { a
     )
   }
   const v = prefer === 'cut' && im.cut ? im.cut : im
-  return <img className={v === im ? 'media-photo' : 'media-cut'} src={v.src} width={v.w} height={v.h} alt={im.alt[lang]} loading={eager ? 'eager' : 'lazy'} decoding="async" sizes={sizes} draggable={false} />
+  return <img className={v === im ? 'media-photo' : 'media-cut'} src={v.src} srcSet={srcSetOf(v.src, v.w)} width={v.w} height={v.h} alt={im.alt[lang]} loading={eager ? 'eager' : 'lazy'} decoding="async" sizes={sizes} draggable={false} />
 }
 
 export function Credit({ im }: { im: Img }) {
@@ -360,7 +368,7 @@ export function Layout({ route, children }: { route: string[]; children: ReactNo
       <header className={`site-header ${scrolled ? 'scrolled' : ''} ${glass ? 'glass' : ''}`}>
         <div className="header-row">
           <a href="#/" className="brand" aria-label="MURA AI — басты бет">
-            <Logo size={34} /><span className="brand-name">MURA<span>AI</span></span>
+            <Logo size={34} /><span className="brand-name">MURA <span>AI</span></span>
           </a>
           <nav className="nav" aria-label={t('menu')}>
             {NAV.map(([href, k, pages]) => <a key={href} href={href} aria-current={pages.includes(page) ? 'page' : undefined}>{t(k)}</a>)}
@@ -402,7 +410,7 @@ export function Layout({ route, children }: { route: string[]; children: ReactNo
       {!glass && <footer className="site-footer">
         <div className="wrap footer-grid">
           <div>
-            <a href="#/" className="brand"><Logo size={30} /><span className="brand-name">MURA<span>AI</span></span></a>
+            <a href="#/" className="brand"><Logo size={30} /><span className="brand-name">MURA <span>AI</span></span></a>
             <p className="muted small">{t('slogan1')} {t('slogan2')}</p>
           </div>
           <nav aria-label="Footer">{MORE.slice(1).map(([href, k]) => <a key={href} href={href}>{t(k)}</a>)}</nav>

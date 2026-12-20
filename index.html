@@ -7,6 +7,21 @@
     <meta name="theme-color" content="#090D12" />
     <link rel="icon" type="image/svg+xml" href="./brand/favicon.svg" />
     <title>MURA AI — Виртуалды музей</title>
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="MURA AI — Виртуалды музей" />
+    <meta property="og:description" content="Қазақстанның тарихи жәдігерлерінің интерактивті виртуалды музейі. Өткенді таны. Тарихты сез." />
+    <meta property="og:url" content="https://mura-ai-hazel.vercel.app/" />
+    <meta property="og:image" content="https://mura-ai-hazel.vercel.app/images/artifacts/A05-cut-800.webp" />
+    <script>
+      // Басты бетте LCP суретін (Тайқазан) JS-ті күтпей бірден сұрау; srcset/sizes home.tsx-пен бірдей
+      if (!location.hash || location.hash === '#/') {
+        var l = document.createElement('link'), b = 'images/artifacts/A05-cut'
+        l.rel = 'preload'; l.as = 'image'; l.fetchPriority = 'high'
+        l.imageSrcset = b + '-240.webp 240w, ' + b + '-480.webp 480w, ' + b + '-800.webp 800w, ' + b + '.webp 1400w'
+        l.imageSizes = '(max-width: 767px) 100vw, 46vw'
+        document.head.appendChild(l)
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -660,3 +660,6 @@ export const hallShort: Record<1 | 2 | 3, L> = {
   2: { kk: 'Орта ғасырлар', ru: 'Средневековье', en: 'Middle Ages' },
   3: { kk: 'Мәдени мұра', ru: 'Культурное наследие', en: 'Cultural heritage' },
 }
+
+/** Қысқа экскурсия: 3 жәдігер (бөлек модульдегі беттер мен main.tsx ортақ қолданады) */
+export const SHORT_TOUR = ['A01', 'A05', 'A06']
