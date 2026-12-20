@@ -653,15 +653,17 @@ progress::-moz-progress-bar { background: var(--gold); }
 .ch-items li:nth-child(2) { --j: 1; } .ch-items li:nth-child(3) { --j: 2; } .ch-items li:nth-child(4) { --j: 3; }
 .page-tail { padding-block: 120px 128px; }
 @media (max-width: 767px) {
-  .hobj { height: 46svh; }
-  .hobj.h2 { height: 28svh; }
-  .hobj.on { transform: translate(-50%, -50%) translate(4vw, -18vh) scale(1); }
-  .halls-story[data-ch] { --rx: 0vw; --ry: -20vh; }
+  .hobj { height: 31svh; }
+  .hobj.h2 { height: 21svh; }
+  .hobj.on { transform: translate(-50%, -50%) translate(0, calc(var(--hh) - 31svh)) scale(1); }
+  .halls-story[data-ch] { --rx: 0vw; --ry: calc(var(--hh) - 31svh); }
+  .halls-story .story-ring { width: min(64vw, 34svh); }
+  .halls-story .ch .eyebrow { margin-bottom: 10px; font-size: 11.5px; }
   .story-head { left: calc(var(--m) + 14px); top: calc(var(--hh) + 8px); }
   .halls-story .ch { align-content: end; }
-  .halls-story .display { font-size: clamp(36px, 10.5vw, 48px); }
+  .halls-story .display { font-size: clamp(30px, 8.6vw, 40px); line-height: 1.05; }
   .halls-story .ch-aside { width: auto; margin-top: 12px; }
-  .halls-story .ch-aside p { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .halls-story .ch-aside p { font-size: 14.5px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .ch-items { position: static; flex-wrap: nowrap; overflow-x: auto; margin: 16px calc(-1 * var(--m)) 0 0; padding-bottom: 4px; scrollbar-width: none; }
   .ch-items a { flex: none; min-height: 44px; font-size: 13px; }
   .ch-items .hidx-thumb { width: 34px; height: 34px; }
@@ -1054,4 +1056,13 @@ html { caret-color: var(--sky); accent-color: var(--gold); scrollbar-color: rgb(
 ::-webkit-scrollbar-thumb:hover { background: rgb(217 172 94 / .5); }
 a { text-underline-offset: .22em; text-decoration-thickness: 1px; }
 .count, .score, .stat, [class*='num'] { font-variant-numeric: tabular-nums; }
-
+/* Аласа телефондар (iPhone SE, браузер панельдері ашық): мәтін ықшамдалады */
+@media (max-width: 767px) and (max-height: 720px) {
+  .halls-story .ch-aside p, .ch-aside p { display: none; }
+  .halls-story .display { font-size: clamp(28px, 8vw, 34px); }
+  .ch-items { margin-top: 10px; }
+  .hobj { height: 25svh; } .hobj.h2 { height: 17svh; }
+  .hobj.on { transform: translate(-50%, -50%) translate(0, calc(var(--hh) - 33svh)) scale(1); }
+  .halls-story[data-ch] { --ry: calc(var(--hh) - 33svh); }
+  .halls-story .story-ring { width: min(56vw, 28svh); }
+}

@@ -10,7 +10,7 @@ const MODEL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/h
 const LINKS = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [5, 9], [9, 10], [10, 11], [11, 12], [9, 13], [13, 14], [14, 15], [15, 16], [13, 17], [17, 18], [18, 19], [19, 20], [0, 17]]
 export const emitHand = (e: HandEvent) => dispatchEvent(new CustomEvent<HandEvent>('mura:hand', { detail: e }))
 
-type Phase = 'ask' | 'loading' | 'on' | 'denied' | 'fail'
+type Phase = 'ask' | 'loading' | 'on' | 'denied' | 'fail' | 'nosupport'
 
 export default function HandControl({ mode, onClose }: { mode: 'gallery' | 'rotate'; onClose: () => void }) {
   const { t } = useT()
@@ -35,27 +35,44 @@ export default function HandControl({ mode, onClose }: { mode: 'gallery' | 'rota
   useEffect(() => {
     if (!run) return
     let stream: MediaStream | null = null, raf = 0, dead = false
-    let hl: import('@mediapipe/tasks-vision').HandLandmarker | null = null
+    type HL = import('@mediapipe/tasks-vision').HandLandmarker
+    let hl: HL | null = null, make: (d: 'GPU' | 'CPU') => Promise<HL> = null!, gpu = true, errs = 0, swapping = false
     ;(async () => {
-      try { stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480, facingMode: 'user' }, audio: false }) }
+      // ideal – қатаң өлшем емес: кей камера (телефон, ескі веб-камера) 640×480 бермесе де ағын ашылады
+      try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false }) }
       catch { if (!dead) setPhase('denied'); return }
       try {
         const { FilesetResolver, HandLandmarker } = await import('@mediapipe/tasks-vision')
         const fs = await FilesetResolver.forVisionTasks(new URL(`mediapipe/${__MP_VER__}`, document.baseURI).href)
         const opts = (delegate: 'GPU' | 'CPU') => ({ baseOptions: { modelAssetPath: MODEL, delegate }, runningMode: 'VIDEO' as const, numHands: 1 })
-        hl = await HandLandmarker.createFromOptions(fs, opts('GPU')).catch(() => HandLandmarker.createFromOptions(fs, opts('CPU')))
+        make = (d: 'GPU' | 'CPU') => HandLandmarker.createFromOptions(fs, opts(d))
+        hl = await make('GPU').catch(() => { gpu = false; return make('CPU') })
       } catch { if (!dead) setPhase('fail'); stream.getTracks().forEach(s => s.stop()); return }
       if (dead) { hl.close(); stream.getTracks().forEach(s => s.stop()); return }
-      const v = video.current!; v.srcObject = stream; await v.play().catch(() => {})
+      // iOS (Safari да, iPhone-дағы Chrome да WebKit): бейне ішкі, дыбыссыз болмаса ойнамайды
+      const v = video.current!; v.muted = true; v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.srcObject = stream
+      await v.play().catch(() => {})
+      if (v.readyState < 1) await new Promise(r => v.addEventListener('loadedmetadata', r, { once: true }))
+      if (v.videoWidth) { canvas.current!.width = v.videoWidth / 2; canvas.current!.height = v.videoHeight / 2 }
+      if (dead) return
       setPhase('on')
       const track = createTracker(), ctx = canvas.current!.getContext('2d')!
-      let last = -1, shown: Pose | null = null, frames = 0, cx = -1, cy = -1
+      let last = -1, lastT = 0, shown: Pose | null = null, frames = 0, cx = -1, cy = -1
       const loop = () => {
         raf = requestAnimationFrame(loop)
-        if (document.hidden || v.readyState < 2 || v.currentTime === last) return
-        last = v.currentTime
         const now = performance.now()
-        const h = (hl!.detectForVideo(v, now).landmarks[0] ?? null) as Pt[] | null
+        if (swapping || document.hidden || v.readyState < 2 || (v.currentTime === last && now - lastT < 200)) return
+        if (v.paused) v.play().catch(() => {})
+        last = v.currentTime; lastT = now
+        let h: Pt[] | null
+        try { h = (hl!.detectForVideo(v, now).landmarks[0] ?? null) as Pt[] | null; errs = 0 }
+        catch {
+          // GPU кей браузерде (әсіресе WebKit) іске қосылып, кейін істемей қалады – бір рет CPU-ға ауысамыз
+          if (++errs < 3) return
+          if (gpu) { gpu = false; swapping = true; hl!.close(); make('CPU').then(x => { hl = x; errs = 0; swapping = false }, () => { if (!dead) setPhase('fail') }) }
+          else if (!dead) { cancelAnimationFrame(raf); setPhase('fail') }
+          return
+        }
         const c = canvas.current!; ctx.clearRect(0, 0, c.width, c.height)
         if (h) {
           ctx.strokeStyle = 'rgba(229,207,158,.9)'; ctx.lineWidth = 2; ctx.beginPath()
@@ -94,7 +111,7 @@ export default function HandControl({ mode, onClose }: { mode: 'gallery' | 'rota
     : [['handSwipe', t('gSwipe')], ['hand', t('gHold')], ['pinch', t('gPinch')], ['fist', t('gFistLong')]]
   const poseLabel = cur === 'open' ? t('poseOpen') : cur === 'fist' ? t('poseFist') : cur === 'pinch' ? t('posePinch') : cur ? '…' : t('handNoHand')
 
-  if (phase === 'ask' || phase === 'denied' || phase === 'fail') return (
+  if (phase === 'ask' || phase === 'denied' || phase === 'fail' || phase === 'nosupport') return (
     <div className="hand-ask" role="dialog" aria-modal="true" aria-labelledby="hand-h">
       <div className="hand-ask-card">
         <span className="hand-ask-ico"><Icon name="hand" size={34} /></span>
@@ -103,11 +120,11 @@ export default function HandControl({ mode, onClose }: { mode: 'gallery' | 'rota
           <p>{t('handAsk')}</p>
           <p className="small muted">{t('handPrivacy')}</p>
           <div className="hand-ask-btns">
-            <button ref={allow} className="btn btn-primary" onClick={() => { setPhase('loading'); setRun(true) }}>{t('handAllow')}</button>
+            <button ref={allow} className="btn btn-primary" onClick={() => { if (!navigator.mediaDevices?.getUserMedia) { setPhase('nosupport'); return } setPhase('loading'); setRun(true) }}>{t('handAllow')}</button>
             <button className="btn btn-ghost" onClick={onClose}>{t('handCancel')}</button>
           </div>
         </> : <>
-          <p role="alert">{t(phase === 'denied' ? 'handNoCam' : 'handFail')}</p>
+          <p role="alert">{t(phase === 'denied' ? 'handNoCam' : phase === 'nosupport' ? 'handNoSupport' : 'handFail')}</p>
           <div className="hand-ask-btns"><button className="btn btn-ghost" onClick={onClose}>{t('handCancel')}</button></div>
         </>}
       </div>
