@@ -16,7 +16,6 @@ export function Home() {
       <Story />
       <section id="s2" className="halls-section" aria-labelledby="halls-h">
         <div className="wrap">
-          <p className="kicker">02 — {t('navHalls')}</p>
           <h2 id="halls-h" className="section-title">{t('hallsHead')}</h2>
           <HallPanels />
         </div>
@@ -96,7 +95,6 @@ function Story() {
         <StoryNav labels={[t('slogan1'), tk.title[lang], t('storyHead')]} ch={ch} go={go} />
 
         <div className="ch c0">
-          <p className="eyebrow">{t('heroEyebrow')}</p>
           <h1 id="hero-h" className="display"><span>{t('slogan1')}</span><span>{t('slogan2')}</span></h1>
           <div className="ch-aside">
             <p>{t('heroSub')}</p>
@@ -174,7 +172,6 @@ function Strip() {
     <section id="s4" className="strip" aria-labelledby="strip-h">
       <div className="wrap strip-head">
         <div>
-          <p className="kicker">04 — {t('stripKicker')}</p>
           <h2 id="strip-h" className="section-title">{t('stripHead')}</h2>
         </div>
         <div>
@@ -197,7 +194,6 @@ function Numbers() {
     <section id="s3" className="numbers" aria-labelledby="num-h">
       <div className="wrap numbers-grid">
         <div className="numbers-head">
-          <p className="kicker">03 — {t('featured')}</p>
           <h2 id="num-h" className="section-title">{t('numbersHead')}</h2>
           <p className="muted">{t('numbersLead')}</p>
           <div className="hall-actions">

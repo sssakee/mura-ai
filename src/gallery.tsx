@@ -93,7 +93,6 @@ export function Gallery({ scope, initialId }: { scope: Scope; initialId?: string
       <div className="g-backdrop" aria-hidden="true"><i /><i /></div>
       <div className="g-top">
         <div>
-          <p className="kicker">{t('gallery')}</p>
           <h1 className="g-title">{title}</h1>
         </div>
         <nav className="g-scopes" aria-label={t('navHalls')}>
@@ -151,7 +150,7 @@ export function Gallery({ scope, initialId }: { scope: Scope; initialId?: string
           ))}
         </div>
         <button className={`g-hand ${hands ? 'on' : ''}`} onClick={() => setHands(h => !h)} aria-pressed={hands}>
-          <span aria-hidden="true">✋</span>{t('handCtl')}
+          <Icon name="hand" size={18} />{t('handCtl')}
         </button>
         <p className="sr" aria-live="polite">{announce(cur, idx + 1, n, lang)}</p>
         {live && cur && createPortal(<Suspense fallback={null}><Stage a={cur} from={live.from} onClose={closeLive} onStep={stepCb} onView={onView} /></Suspense>, document.body)}

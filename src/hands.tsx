@@ -2,7 +2,7 @@
 // Камера тек келушінің келісімімен қосылады; бейне ешқайда жіберілмейді. Бөлек chunk – тек батырма басылғанда жүктеледі.
 // Табылған қимыл `mura:hand` оқиғасы ретінде таратылады (галерея мен жәдігер сахнасы тыңдайды).
 import { useEffect, useRef, useState } from 'react'
-import { createTracker, pose, type HandEvent, type Pose, type Pt } from './gesture'
+import { createTracker, palmX, pose, type HandEvent, type Pose, type Pt } from './gesture'
 import { useT } from './i18n'
 import { Icon } from './components'
 
@@ -16,11 +16,13 @@ export default function HandControl({ mode, onClose }: { mode: 'gallery' | 'rota
   const { t } = useT()
   const [phase, setPhase] = useState<Phase>('ask')
   const [cur, setCur] = useState<Pose | null>(null)
-  const [dwell, setDwell] = useState(0)
+  const [run, setRun] = useState(false)
   const video = useRef<HTMLVideoElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const modeRef = useRef(mode); modeRef.current = mode
   const allow = useRef<HTMLButtonElement>(null)
+  const pip = useRef<HTMLElement>(null)
+  const cursor = useRef<HTMLDivElement>(null)
 
   useEffect(() => { if (phase === 'ask') allow.current?.focus() }, [phase])
   useEffect(() => {
@@ -29,8 +31,9 @@ export default function HandControl({ mode, onClose }: { mode: 'gallery' | 'rota
     addEventListener('keydown', k); return () => removeEventListener('keydown', k)
   }, [onClose, phase])
 
+  // Камера мен модель бір рет іске қосылады (run). phase-ке тәуелді болса, 'on' күйіне өткенде cleanup камераны өшіріп тастайды.
   useEffect(() => {
-    if (phase !== 'loading') return
+    if (!run) return
     let stream: MediaStream | null = null, raf = 0, dead = false
     let hl: import('@mediapipe/tasks-vision').HandLandmarker | null = null
     ;(async () => {
@@ -46,7 +49,7 @@ export default function HandControl({ mode, onClose }: { mode: 'gallery' | 'rota
       const v = video.current!; v.srcObject = stream; await v.play().catch(() => {})
       setPhase('on')
       const track = createTracker(), ctx = canvas.current!.getContext('2d')!
-      let last = -1, shown: Pose | null = null, dw = 0
+      let last = -1, shown: Pose | null = null, frames = 0, cx = -1, cy = -1
       const loop = () => {
         raf = requestAnimationFrame(loop)
         if (document.hidden || v.readyState < 2 || v.currentTime === last) return
@@ -62,33 +65,45 @@ export default function HandControl({ mode, onClose }: { mode: 'gallery' | 'rota
         }
         const p = h ? pose(h) : null
         if (p !== shown) { shown = p; setCur(p) }
+        if (++frames % 15 === 0) pip.current?.setAttribute('data-frames', String(frames))
+        // Экрандағы курсор: алақан ортасы, кадрдың орталық 70%-ы бүкіл экранға созылады, жұмсақ ізбен
+        const cu = cursor.current
+        if (cu) {
+          if (!h) cu.classList.remove('on')
+          else {
+            const tx = Math.min(1, Math.max(0, (palmX(h) - .15) / .7)) * innerWidth, ty = Math.min(1, Math.max(0, (h[9].y - .15) / .7)) * innerHeight
+            cx = cx < 0 ? tx : cx + (tx - cx) * .35; cy = cy < 0 ? ty : cy + (ty - cy) * .35
+            cu.style.transform = `translate(${cx.toFixed(1)}px, ${cy.toFixed(1)}px)`
+            cu.classList.add('on'); cu.dataset.pose = p ?? ''
+          }
+        }
         let nd = 0
         for (const e of track(h, now, modeRef.current)) {
           if (e.type === 'dwell') nd = e.value
-          else emitHand(e)
+          else { emitHand(e); if (cu && e.type !== 'rotate' && e.type !== 'zoom') { cu.classList.remove('pulse'); void cu.offsetWidth; cu.classList.add('pulse') } }
         }
-        if (Math.abs(nd - dw) > 0.04 || (nd === 0 && dw !== 0)) { dw = nd; setDwell(nd) }
+        cu?.style.setProperty('--dw', nd.toFixed(2))
       }
       loop()
     })()
     return () => { dead = true; cancelAnimationFrame(raf); stream?.getTracks().forEach(s => s.stop()); hl?.close() }
-  }, [phase])
+  }, [run])
 
   const legend: [string, string][] = mode === 'rotate'
-    ? [['✋', t('gRotate')], ['🤏', t('gPinch')], ['✊', t('gFist')], ['✊…', t('gFistLong')]]
-    : [['✋→', t('gSwipe')], ['✋', t('gHold')], ['🤏', t('gPinch')], ['✊…', t('gFistLong')]]
+    ? [['rotate', t('gRotate')], ['pinch', t('gPinch')], ['fist', t('gFist')], ['fist', t('gFistLong')]]
+    : [['handSwipe', t('gSwipe')], ['hand', t('gHold')], ['pinch', t('gPinch')], ['fist', t('gFistLong')]]
   const poseLabel = cur === 'open' ? t('poseOpen') : cur === 'fist' ? t('poseFist') : cur === 'pinch' ? t('posePinch') : cur ? '…' : t('handNoHand')
 
   if (phase === 'ask' || phase === 'denied' || phase === 'fail') return (
     <div className="hand-ask" role="dialog" aria-modal="true" aria-labelledby="hand-h">
       <div className="hand-ask-card">
-        <span className="hand-ask-ico" aria-hidden="true">✋</span>
+        <span className="hand-ask-ico"><Icon name="hand" size={34} /></span>
         <h2 id="hand-h">{t('handCtl')}</h2>
         {phase === 'ask' ? <>
           <p>{t('handAsk')}</p>
           <p className="small muted">{t('handPrivacy')}</p>
           <div className="hand-ask-btns">
-            <button ref={allow} className="btn btn-primary" onClick={() => setPhase('loading')}>{t('handAllow')}</button>
+            <button ref={allow} className="btn btn-primary" onClick={() => { setPhase('loading'); setRun(true) }}>{t('handAllow')}</button>
             <button className="btn btn-ghost" onClick={onClose}>{t('handCancel')}</button>
           </div>
         </> : <>
@@ -100,16 +115,18 @@ export default function HandControl({ mode, onClose }: { mode: 'gallery' | 'rota
   )
 
   return (
-    <aside className="hand-pip" aria-label={t('handCtl')}>
+    <>
+    <div className="hand-cursor" ref={cursor} aria-hidden="true"><svg viewBox="0 0 48 48"><circle className="hc-ring" cx="24" cy="24" r="20" pathLength="1" /><circle className="hc-dot" cx="24" cy="24" r="6" /></svg></div>
+    <aside className="hand-pip" ref={pip} aria-label={t('handCtl')}>
       <div className="hand-cam">
         <video ref={video} muted playsInline aria-hidden="true" />
         <canvas ref={canvas} width={240} height={180} aria-hidden="true" />
-        {dwell > 0 && <svg className="hand-dwell" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="16" pathLength="1" style={{ strokeDashoffset: 1 - dwell }} /></svg>}
         {phase === 'loading' && <p className="hand-status">{t('handLoading')}</p>}
       </div>
       <p className="hand-pose" aria-live="polite">{phase === 'on' ? poseLabel : ''}</p>
-      <ul className="hand-legend">{legend.map(([g, l]) => <li key={l}><b aria-hidden="true">{g}</b>{l}</li>)}</ul>
+      <ul className="hand-legend">{legend.map(([g, l]) => <li key={l}><Icon name={g} size={18} />{l}</li>)}</ul>
       <button className="icon-btn hand-off" onClick={onClose} aria-label={t('handStop')} title={t('handStop')}><Icon name="close" /></button>
     </aside>
+    </>
   )
 }

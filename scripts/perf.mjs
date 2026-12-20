@@ -2,6 +2,7 @@
 // Қолдану: node scripts/perf.mjs [URL]   (әдепкі: http://localhost:4173/)
 // Әр бетті CPU 4× баяулатып, бірқалыпты айналдырады да, Chrome trace-тен нақты жұмыс уақытын жинайды:
 // стиль+layout (негізгі ағын), paint (жазу), raster (пикселге айналдыру), JS. Сан аз болған сайын – тегіс.
+// IDLE=1 – айналдырусыз 4 с бос тұрғандағы жұмыс (шексіз анимациялардың құны).
 import { spawn } from 'node:child_process'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -42,6 +43,7 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
     // Галереяда айналдыру жоқ – оның орнына 4 рет келесі жәдігерге өтеміз
     const h0 = await js(`(async () => {
       const max = document.documentElement.scrollHeight - innerHeight, t0 = performance.now()
+      if (${!!process.env.IDLE}) { await new Promise(r => setTimeout(r, ${SCROLL_MS})); return -1 }
       if (max < 50) { for (let i = 0; i < 4; i++) { document.querySelector('[aria-label*="елесі"], [aria-label*="ext"]')?.click(); await new Promise(r => setTimeout(r, ${SCROLL_MS / 4})) } return 0 }
       await new Promise(res => { const f = now => { const k = Math.min(1, (now - t0) / ${SCROLL_MS}); scrollTo(0, max * k); k < 1 ? requestAnimationFrame(f) : res() }; requestAnimationFrame(f) })
       return max })()`)
@@ -50,7 +52,7 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
     for (const k in total) total[k] += sum[k]
     if (process.env.TOP) { const by = {}; for (const e of trace) if (e.ph === 'X' && e.name === 'FunctionCall') { const d = e.args?.data || {}; const k = (d.functionName || '?') + ' ' + (d.url || '').split('/').pop() + ':' + d.lineNumber + ':' + d.columnNumber; by[k] = (by[k] || 0) + e.dur / 1000 }
       console.log(Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, v]) => `    ${v.toFixed(0)} мс  ${k}`).join('\n')) }
-    console.log(`${String(w).padStart(4)}px ${r.padEnd(15)} стиль+layout ${sum.style.toFixed(0).padStart(5)} мс · paint ${sum.paint.toFixed(0).padStart(5)} мс · raster ${sum.raster.toFixed(0).padStart(5)} мс · JS ${sum.js.toFixed(0).padStart(5)} мс${h0 ? '' : ' (галерея: 4 ауысу)'}`)
+    console.log(`${String(w).padStart(4)}px ${r.padEnd(15)} стиль+layout ${sum.style.toFixed(0).padStart(5)} мс · paint ${sum.paint.toFixed(0).padStart(5)} мс · raster ${sum.raster.toFixed(0).padStart(5)} мс · JS ${sum.js.toFixed(0).padStart(5)} мс${h0 === -1 ? ' (бос тұр)' : h0 ? '' : ' (галерея: 4 ауысу)'}`)
   }
 }
 ws.close(); ch.kill(); await sleep(300); rmSync(prof, { recursive: true, force: true })

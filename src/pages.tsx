@@ -35,7 +35,6 @@ export function HallsPage() {
           <Cols />
           <StoryNav labels={halls.map(h => h.title[lang])} ch={ch} go={go} />
           <header className="story-head">
-            <p className="kicker">MURA AI · {t('navHalls')}</p>
             <h1 id="halls-title">{t('hallsHead')}</h1>
           </header>
           {halls.map((h, i) => (
@@ -111,7 +110,6 @@ export function Catalog() {
       <div className="wrap">
         <header className="page-head split">
           <div>
-            <p className="kicker">MURA AI · {t('navArtifacts')}</p>
             <h1 className="page-title">{t('catalog')}</h1>
             <p className="lead">{t('catalogLead')}</p>
           </div>
@@ -358,7 +356,6 @@ export function MapPage() {
     <div className="page">
       <div className="wrap">
         <header className="page-head">
-          <p className="kicker">MURA AI · {t('navMap')}</p>
           <h1 className="page-title">{t('mapTitle')}</h1>
           <p className="lead">{t('mapLead')}</p>
         </header>
@@ -443,7 +440,6 @@ export function Quiz() {
   if (!rounds) return (
     <div className="page"><div className="wrap narrow">
       <header className="page-head">
-        <p className="kicker">MURA AI · {t('navQuiz')}</p>
         <h1 className="page-title">{t('quizWord')}</h1>
         <p className="lead">{t('quizLead')}</p>
       </header>
@@ -561,7 +557,6 @@ export function Collection() {
   return (
     <div className="page"><div className="wrap">
       <header className="page-head">
-        <p className="kicker">MURA AI · {t('favs')}</p>
         <h1 className="page-title">{t('collection')}</h1>
       </header>
       <div className="progress-grid">
@@ -611,7 +606,6 @@ export function About() {
   return (
     <div className="page"><div className="wrap narrow">
       <header className="page-head">
-        <p className="kicker">MURA AI</p>
         <h1 className="page-title">{t('about')}</h1>
         <p className="lead">{t('slogan1')} {t('slogan2')}</p>
       </header>

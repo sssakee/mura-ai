@@ -169,7 +169,10 @@ await test('Қолмен басқару: келісім → камера (жал
   await until(() => $('.hand-pose')?.textContent.trim() || $('.hand-ask [role=alert]'), 30000)
   ok(!$('.hand-ask [role=alert]'), $('.hand-ask [role=alert]')?.textContent || '')
   const v = $('.hand-cam video'); ok(v.videoWidth > 0, 'бейне жоқ'); const st = $('.hand-pose').textContent
-  $('.hand-off').click(); await wait(200); ok(!$('.hand-pip'), 'өшпеді'); return 'модель жүктелді, бейне ' + v.videoWidth + '×' + v.videoHeight + ', күй: ' + st`)
+  await wait(1500); ok(v.srcObject?.getVideoTracks()[0]?.readyState === 'live', 'камера өшіп қалды')
+  const f1 = +($('.hand-pip').dataset.frames || 0); await wait(1200); const f2 = +($('.hand-pip').dataset.frames || 0)
+  ok(f2 > f1 && f2 >= 15, 'тану циклі жүрмейді: ' + f1 + ' → ' + f2)
+  $('.hand-off').click(); await wait(200); ok(!$('.hand-pip'), 'өшпеді'); return 'камера live, ' + f2 + ' кадр өңделді, ' + v.videoWidth + '×' + v.videoHeight + ', күй: ' + st`)
 await js(`sessionStorage.removeItem('mura.intro')`); await send('Emulation.clearDeviceMetricsOverride'); await send('Page.navigate', { url: BASE + '?intro#/' }); await sleep(1500)
 await test('Кіріспе көрініс: есік, өткізу, бір рет', `
   await until(() => $('.intro'), 6000)
