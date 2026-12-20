@@ -1,6 +1,6 @@
 // Vercel Function: MURA Guide → Google Gemini (тегін деңгей). Кілт тек осы жерде, орта айнымалысынан оқылады.
 // Vercel → Settings → Environment Variables: GEMINI_API_KEY (міндетті), GEMINI_MODEL (міндетті емес).
-import { parseBody, systemPrompt } from '../src/ai'
+import { parseBody, systemPrompt } from '../src/ai.js'
 
 declare const process: { env: Record<string, string | undefined> }
 const MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite'

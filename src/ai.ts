@@ -1,8 +1,8 @@
 // MURA Guide-тың генеративті бөлігі (Google Gemini, тегін деңгей).
 // Кілт ТЕК серверде (api/guide.ts, Vercel орта айнымалысы). Браузер тек өз сайтымыздың /api/guide-ына сұрау жібереді.
 // Модельге музейдің тексерілген деректері беріледі; дереккөз сілтемелері модельден емес, museum.ts-тен алынады.
-import { artifacts, byId, halls, type Lang } from './data/museum'
-import type { Answer } from './guide'
+import { artifacts, byId, halls, type Lang } from './data/museum.js'
+import type { Answer } from './guide.js'
 
 export interface Turn { role: 'user' | 'model'; text: string }
 export const LIMITS = { q: 600, turn: 1500, turns: 6 }
