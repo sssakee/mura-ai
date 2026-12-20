@@ -1,9 +1,14 @@
-import { useEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import type { HandEvent } from './gesture'
 import { artifacts, centuryLabel, centuryOf, hallShort, type Artifact, type Lang } from './data/museum'
 import { useT } from './i18n'
 import { ArtifactMedia, Icon, pad, roman, useApp } from './components'
 
 export type Scope = 'all' | 'fav' | 1 | 2 | 3
+
+const Stage = lazy(() => import('./stage'))
+const HandControl = lazy(() => import('./hands'))
 
 // Экран оқырманына: «Тайқазан, 12 жәдігердің бесіншісі»
 const KK_ORD = ['', 'бірінші', 'екінші', 'үшінші', 'төртінші', 'бесінші', 'алтыншы', 'жетінші', 'сегізінші', 'тоғызыншы', 'оныншы', 'он бірінші', 'он екінші']
@@ -23,9 +28,14 @@ export function Gallery({ scope, initialId }: { scope: Scope; initialId?: string
   const circular = n > 5
   const drag = useRef<{ x: number; y: number; moved: boolean } | null>(null)
   const stage = useRef<HTMLDivElement>(null)
+  const [live, setLive] = useState<{ from: DOMRect | null } | null>(null)
+  const [hands, setHands] = useState(false)
+  const [handMode, setHandMode] = useState<'gallery' | 'rotate'>('gallery')
 
   // Маршрутта ID сақталады: паспорттан қайтқанда сол жәдігер ортада тұрады
   useEffect(() => { if (cur) history.replaceState(null, '', `#/gallery/${scope}/${cur.id}`) }, [cur?.id, scope])
+  // Сілтеме не «Артқа» арқылы сол залдың басқа жәдігеріне келсе – ортаға соны қоямыз
+  useEffect(() => { const i = list.findIndex(a => a.id === initialId); if (i >= 0) setActive(i) }, [initialId]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const clampTo = (i: number) => circular ? ((i % n) + n) % n : Math.max(0, Math.min(n - 1, i))
   const go = (i: number) => setActive(clampTo(i))
@@ -35,7 +45,23 @@ export function Gallery({ scope, initialId }: { scope: Scope; initialId?: string
     if (circular) { if (o > n / 2) o -= n; if (o < -n / 2) o += n }
     return o
   }
-  const open = (a: Artifact) => { location.hash = `#/artifact/${a.id}` }
+  // «Тірі жәдігер»: орталық карточканың суреті сахнаға ұшып шығады
+  const openLive = () => {
+    const m = stage.current?.querySelector('.gcard[data-slot="c"] .gcard-media')
+    setLive({ from: m?.getBoundingClientRect() ?? null })
+  }
+  const closeLive = useCallback(() => { setLive(null); setHandMode('gallery'); stage.current?.focus() }, [])
+  const onView = useCallback((v: '3d' | 'photo') => setHandMode(v === '3d' ? 'rotate' : 'gallery'), [])
+  const stepCb = useCallback((d: number) => step(d), [n, circular]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Қол қимылы галереяда (сахна жабық кезде)
+  useEffect(() => {
+    if (live) return
+    const on = (e: Event) => {
+      const h = (e as CustomEvent<HandEvent>).detail
+      if (h.type === 'next') step(1); else if (h.type === 'prev') step(-1); else if (h.type === 'select') openLive()
+    }
+    addEventListener('mura:hand', on); return () => removeEventListener('mura:hand', on)
+  })
 
   const onKey = (e: React.KeyboardEvent) => {
     if (e.target !== e.currentTarget) return
@@ -43,7 +69,7 @@ export function Gallery({ scope, initialId }: { scope: Scope; initialId?: string
     else if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1) }
     else if (e.key === 'Home') { e.preventDefault(); go(0) }
     else if (e.key === 'End') { e.preventDefault(); go(n - 1) }
-    else if (e.key === 'Enter' && cur) open(cur)
+    else if (e.key === 'Enter' && cur) openLive()
   }
   // Көлденең сырғыту: шегі 40 px; тік қозғалыс басым болса — табиғи скролл
   const onDown = (e: React.PointerEvent) => { drag.current = { x: e.clientX, y: e.clientY, moved: false } }
@@ -56,14 +82,14 @@ export function Gallery({ scope, initialId }: { scope: Scope; initialId?: string
   }
   const onCardClick = (a: Artifact, o: number) => {
     if (drag.current?.moved) return
-    if (o === 0) open(a); else go(idx + o)
+    if (o === 0) openLive(); else go(idx + o)
   }
 
   const scopes: [Scope, string][] = [['all', t('allArtifacts')], [1, `${roman(1)}`], [2, roman(2)], [3, roman(3)], ['fav', '♡']]
   const title = scope === 'all' ? t('allArtifacts') : scope === 'fav' ? t('favs') : hallShort[scope][lang]
 
   return (
-    <div className="gallery">
+    <div className={`gallery ${live ? 'g-living' : ''}`}>
       <div className="g-backdrop" aria-hidden="true"><i /><i /></div>
       <div className="g-top">
         <div>
@@ -124,7 +150,12 @@ export function Gallery({ scope, initialId }: { scope: Scope; initialId?: string
             </div>
           ))}
         </div>
+        <button className={`g-hand ${hands ? 'on' : ''}`} onClick={() => setHands(h => !h)} aria-pressed={hands}>
+          <span aria-hidden="true">✋</span>{t('handCtl')}
+        </button>
         <p className="sr" aria-live="polite">{announce(cur, idx + 1, n, lang)}</p>
+        {live && cur && createPortal(<Suspense fallback={null}><Stage a={cur} from={live.from} onClose={closeLive} onStep={stepCb} onView={onView} /></Suspense>, document.body)}
+        {hands && createPortal(<Suspense fallback={null}><HandControl mode={handMode} onClose={() => setHands(false)} /></Suspense>, document.body)}
       </>}
     </div>
   )

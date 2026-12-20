@@ -22,6 +22,7 @@ export function HallsPage() {
     <div className="halls-page">
       <section className="story halls-story" ref={ref} data-ch={ch} aria-labelledby="halls-title">
         <div className="story-stage">
+          <i className="story-bar" aria-hidden="true" />
           <div className="ring story-ring" aria-hidden="true" />
           {halls.map((h, i) => {
             const a = byId(HERO_OF[h.id])!, im = imagesOf(a.id)[0]
@@ -619,7 +620,7 @@ export function About() {
       <section className="prose"><h2>{t('aiTools')}</h2><p>{text.ai}</p></section>
       <section className="prose"><h2>{t('licenses')}</h2>
         <ul className="lic">{imgs.map(({ id, im }) => <li key={im.src}><span className="lic-id">{id}</span><div><p>{im.alt[lang]}</p><Credit im={im} /></div></li>)}</ul>
-        <p className="small muted">Natural Earth (public domain) · Wikidata (CC0) · Forum · Onest · Cormorant Garamond (SIL OFL 1.1) · Three.js (MIT) · аудиогид дауысы: ElevenLabs</p>
+        <p className="small muted">Natural Earth (public domain) · Wikidata (CC0) · Forum · Onest · Cormorant Garamond (SIL OFL 1.1) · Three.js (MIT) · Google MediaPipe Hand Landmarker (Apache 2.0) · аудиогид дауысы: ElevenLabs</p>
       </section>
       <section className="prose"><h2>{t('sources')}</h2><ul className="sources">{allSources.map(s => <li key={s.url}><a href={s.url} target="_blank" rel="noreferrer">{s.title} ↗</a> <span className="small muted">· {t('checked')} {s.checked}</span></li>)}</ul></section>
       <p className="muted small">{t('footerNote')}</p>

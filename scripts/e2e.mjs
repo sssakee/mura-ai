@@ -11,7 +11,7 @@ const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/M
 const PORT = 9600 + Math.floor(Math.random() * 300)
 const sleep = ms => new Promise(r => setTimeout(r, ms))
 const prof = mkdtempSync(join(tmpdir(), 'mura-e2e-'))
-const ch = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${PORT}`, `--user-data-dir=${prof}`, '--window-size=1440,900', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required', 'about:blank'], { stdio: 'ignore' })
+const ch = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${PORT}`, `--user-data-dir=${prof}`, '--window-size=1440,900', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', 'about:blank'], { stdio: 'ignore' })
 let tgt; for (let i = 0; i < 60 && !tgt; i++) { await sleep(200); try { tgt = (await (await fetch(`http://127.0.0.1:${PORT}/json`)).json()).find(x => x.type === 'page') } catch {} }
 const ws = new WebSocket(tgt.webSocketDebuggerUrl); await new Promise(r => ws.addEventListener('open', r, { once: true }))
 let id = 0; const P = new Map(); const errors = []
@@ -38,6 +38,8 @@ const HELPERS = `
   const ok = (c, m) => { if (!c) throw new Error(m) }
 `
 await send('Runtime.enable'); await send('Network.enable'); await send('Page.enable')
+// Кіріспе көрініс әдепкіде өткізіледі; оның өз тесті төменде
+await send('Page.addScriptToEvaluateOnNewDocument', { source: `if (!location.search.includes('intro')) sessionStorage.setItem('mura.intro', '1')` })
 const res = []
 async function test(name, expr) {
   const before = errors.length
@@ -143,6 +145,38 @@ await test('Галерея: келесі/алдыңғы, нүктелер, аш�
   $$('.icon-btn').find(b => /алдыңғы|prev|пред/i.test(b.getAttribute('aria-label') || '')).click(); await wait(500); ok(cur() === b, 'алдыңғы ауыспады')
   const dot = $('button[aria-current="true"]'); if (dot) { dot.parentElement.children[0].click(); await wait(400); ok(cur() === a, 'нүкте ауыстырмады') }
   await go('#/gallery/1/A02'); await wait(300); ok(/A02|Есік/.test(document.body.innerText), 'терең сілтеме A02'); return 'ok'`)
+
+await test('Тірі жәдігер: карточка → сахна, режимдер, Escape', `
+  await go('#/gallery/all/A01'); await until(() => $('.gcard[data-slot="c"]')); $('.gcard[data-slot="c"]').click()
+  await until(() => $('.live')); ok($('.gallery.g-living'), 'галерея күңгірттенбеді'); await until(() => $('.live-media img')?.complete)
+  ok($$('.lp').length >= 2, 'ақпарат нүктесі ' + $$('.lp').length)
+  btn('${'Өлшемдер'}').click(); await wait(200); ok($('.live-panel'), 'өлшем панелі жоқ')
+  $('.live-nav.next').click(); await wait(300); ok(/A02/.test($('.live-code').textContent), 'сахнада келесіге өтпеді: ' + $('.live-code').textContent)
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await wait(300); ok(!$('.live'), 'Escape жаппады')
+  return 'A01 → A02'`)
+await load('#/gallery/all/A05')
+await test('Тірі жәдігер: Тайқазан 3D ашылады', `
+  await until(() => $('.gcard[data-slot="c"]'), 6000); $('.gcard[data-slot="c"]').click()
+  await until(() => $('.live .three canvas'), 8000); ok($('.live-pass')?.getAttribute('href') === '#/artifact/A05', 'паспорт сілтемесі')
+  $('.live-close').click(); await wait(300); ok(!$('.live'), 'жабылмады'); return '3D canvas бар'`)
+await test('Қол қимылы оқиғалары: келесі, таңдау, жабу', `
+  await go('#/gallery/all/A01'); await until(() => $('.gcard')); await wait(300); const fire = type => dispatchEvent(new CustomEvent('mura:hand', { detail: { type } }))
+  fire('next'); await wait(500); ok(/A02/.test(location.hash), 'next: ' + location.hash)
+  fire('select'); await until(() => $('.live')); fire('next'); await wait(300); ok(/A03/.test($('.live-code').textContent), 'сахнада next')
+  fire('close'); await wait(300); ok(!$('.live'), 'close жаппады'); return 'ok'`)
+await test('Қолмен басқару: келісім → камера (жалған) → MediaPipe моделі', `
+  $('.g-hand').click(); await until(() => $('.hand-ask')); btn('${'Камераны қосу'}').click()
+  await until(() => $('.hand-pose')?.textContent.trim() || $('.hand-ask [role=alert]'), 30000)
+  ok(!$('.hand-ask [role=alert]'), $('.hand-ask [role=alert]')?.textContent || '')
+  const v = $('.hand-cam video'); ok(v.videoWidth > 0, 'бейне жоқ'); const st = $('.hand-pose').textContent
+  $('.hand-off').click(); await wait(200); ok(!$('.hand-pip'), 'өшпеді'); return 'модель жүктелді, бейне ' + v.videoWidth + '×' + v.videoHeight + ', күй: ' + st`)
+await js(`sessionStorage.removeItem('mura.intro')`); await send('Emulation.clearDeviceMetricsOverride'); await send('Page.navigate', { url: BASE + '?intro#/' }); await sleep(1500)
+await test('Кіріспе көрініс: есік, өткізу, бір рет', `
+  await until(() => $('.intro'), 6000)
+  ok(document.documentElement.classList.contains('intro-on'), 'intro-on жоқ'); btn('${'Өткізу'}').click(); await wait(700)
+  ok(!$('.intro'), 'өткізілмеді'); ok(!document.documentElement.classList.contains('intro-on'), 'класс қалды'); return 'ok'`)
+await send('Page.reload'); await sleep(1500)
+await test('Кіріспе көрініс: сессияда бір рет', `await wait(300); ok(!$('.intro'), 'қайта көрсетілді'); return 'ok'`)
 
 // ── 10. Басты бет, залдар, мәзір ──
 await test('Басты бет: скролл-сахна тараулары, зал панельдері', `

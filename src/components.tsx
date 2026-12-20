@@ -360,9 +360,12 @@ export function Layout({ route, children }: { route: string[]; children: ReactNo
   useReveal(route.join('/'))
   useTilt()
   useEffect(() => {
-    const on = () => setScrolled(scrollY > 8)
+    // Айналдыру кезінде сәндік шексіз анимациялар кідіреді (styles.css: .scrolling) – кадрлар айналдыруға жұмсалады
+    const html = document.documentElement; let tm = 0, was: boolean | null = null
+    // setState тек мән өзгергенде: әйтпесе әр scroll оқиғасы бүкіл беттің React-рендерін тудырады
+    const on = () => { const v = scrollY > 8; if (v !== was) { was = v; setScrolled(v) } if (!tm) html.classList.add('scrolling'); clearTimeout(tm); tm = window.setTimeout(() => { tm = 0; html.classList.remove('scrolling') }, 200) }
     on(); addEventListener('scroll', on, { passive: true })
-    return () => removeEventListener('scroll', on)
+    return () => { clearTimeout(tm); removeEventListener('scroll', on) }
   }, [])
   // Escape терезені жабады және фокусты ашқан элементке қайтарады
   useEffect(() => {

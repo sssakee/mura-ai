@@ -184,6 +184,38 @@ const ui = {
   status_verified: ['Расталды', 'Подтверждено', 'Verified'],
   status_partial: ['Ішінара расталды', 'Частично подтверждено', 'Partly verified'],
   status_pending: ['Тексерілуде', 'Проверяется', 'Being verified'],
+  // Кіріспе көрініс
+  introSkip: ['Өткізу', 'Пропустить', 'Skip'],
+  introLine: ['Ғасырлар арасындағы саяхатыңыз басталды.', 'Ваше путешествие сквозь века начинается.', 'Your journey through the centuries begins.'],
+  // Тірі жәдігер сахнасы
+  liveOpen: ['Жәдігерді тірілту', 'Оживить экспонат', 'Bring the artifact to life'],
+  mode360: ['360°', '360°', '360°'],
+  modeMacro: ['Жақыннан', 'Макро', 'Macro'],
+  modeDims: ['Өлшемдер', 'Размеры', 'Dimensions'],
+  modeStory: ['Әңгіме', 'Рассказ', 'Story'],
+  macroHint: ['Тінтуірді не саусақты жылжытып, бөлшекті қараңыз', 'Ведите курсором или пальцем, чтобы рассмотреть деталь', 'Move the pointer or your finger to explore the detail'],
+  noDims: ['Бұл жәдігердің өлшемі дереккөзде көрсетілмеген', 'Размеры в источнике не указаны', 'The source gives no dimensions for this object'],
+  closeStage: ['Сахнаны жабу', 'Закрыть сцену', 'Close the stage'],
+  // Қолмен басқару
+  handCtl: ['Қолмен басқару', 'Управление рукой', 'Hand control'],
+  handAsk: ['Камераға қолыңызды көрсетіп, жәдігерлерді тінтуірсіз ауыстырып, айналдыра аласыз.', 'Покажите руку камере — и листайте и вращайте экспонаты без мыши.', 'Show your hand to the camera to switch and rotate artifacts without a mouse.'],
+  handPrivacy: ['Камера тек сіздің рұқсатыңызбен қосылады. Бейне осы құрылғыда өңделеді және ешқайда жіберілмейді. Қол тану моделі (Google MediaPipe, Apache 2.0) Google серверінен бір рет жүктеледі.', 'Камера включается только с вашего разрешения. Видео обрабатывается на этом устройстве и никуда не отправляется. Модель распознавания (Google MediaPipe, Apache 2.0) загружается один раз с сервера Google.', 'The camera turns on only with your permission. Video is processed on this device and sent nowhere. The hand model (Google MediaPipe, Apache 2.0) is downloaded once from Google’s server.'],
+  handAllow: ['Камераны қосу', 'Включить камеру', 'Turn on camera'],
+  handCancel: ['Бас тарту', 'Отмена', 'Cancel'],
+  handLoading: ['Модель жүктелуде…', 'Загрузка модели…', 'Loading the model…'],
+  handNoCam: ['Камераға рұқсат берілмеді немесе камера табылмады. Тінтуір мен батырмалар бұрынғыдай жұмыс істейді.', 'Нет доступа к камере или камера не найдена. Мышь и кнопки работают как прежде.', 'No camera access or no camera found. Mouse and buttons still work.'],
+  handFail: ['Қол тану моделі жүктелмеді (интернетті тексеріңіз). Тінтуір мен батырмалар жұмыс істейді.', 'Не удалось загрузить модель (проверьте интернет). Мышь и кнопки работают.', 'The hand model could not load (check the connection). Mouse and buttons still work.'],
+  handNoHand: ['Қолыңызды көрсетіңіз', 'Покажите руку', 'Show your hand'],
+  handStop: ['Камераны өшіру', 'Выключить камеру', 'Turn off camera'],
+  gSwipe: ['Алақанды оңға / солға жылдам жылжыту – келесі / алдыңғы', 'Ладонь быстро вправо / влево – следующий / предыдущий', 'Swipe palm right / left – next / previous'],
+  gHold: ['Алақанды 1 с ұстау – жәдігерді таңдау', 'Держать ладонь 1 с – выбрать экспонат', 'Hold palm still 1 s – select'],
+  gRotate: ['Ашық алақанды жылжыту – айналдыру', 'Двигать открытую ладонь – вращать', 'Move open palm – rotate'],
+  gPinch: ['Бас бармақ пен сұқ саусақ: ашу – үлкейту, жақындату – кішірейту', 'Большой и указательный: развести – ближе, свести – дальше', 'Thumb and index: spread – zoom in, close – zoom out'],
+  gFist: ['Жұдырық – қозғалысты тоқтату', 'Кулак – остановить движение', 'Fist – stop motion'],
+  gFistLong: ['Жұдырықты 1,5 с ұстау – жабу', 'Кулак 1,5 с – закрыть', 'Hold fist 1.5 s – close'],
+  poseOpen: ['Ашық алақан', 'Открытая ладонь', 'Open palm'],
+  poseFist: ['Жұдырық', 'Кулак', 'Fist'],
+  posePinch: ['Қысқыш', 'Щипок', 'Pinch'],
 } satisfies Record<string, [string, string, string]>
 
 export type Key = keyof typeof ui

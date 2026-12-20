@@ -31,7 +31,10 @@ function profile(): THREE.Vector2[] {
   return [new THREE.Vector2(0, 0), ...outer, new THREE.Vector2(1.015 * R, H), ...inner]
 }
 
-export default function Taykazan3D({ a }: { a: Artifact }) {
+/** Сыртқы басқару (қол қимылы): dTheta – радиан, f > 1 – жақындау */
+export type Ctl = { rotate: (dTheta: number) => void; zoom: (f: number) => void; setAuto: (v: boolean) => void }
+
+export default function Taykazan3D({ a, ctl }: { a: Artifact; ctl?: (c: Ctl | null) => void }) {
   const { lang, t } = useT()
   const host = useRef<HTMLDivElement>(null)
   const spotEls = useRef<(HTMLButtonElement | null)[]>([])
@@ -94,6 +97,13 @@ export default function Taykazan3D({ a }: { a: Artifact }) {
       reset: () => { camera.position.copy(home); controls.target.copy(target); controls.update() },
       setAuto: v => { controls.autoRotate = v },
     }
+    const sph = new THREE.Spherical(), off = new THREE.Vector3()
+    const move = (dTheta: number, f: number) => {
+      off.copy(camera.position).sub(controls.target); sph.setFromVector3(off)
+      sph.theta -= dTheta; sph.radius = Math.min(controls.maxDistance, Math.max(controls.minDistance, sph.radius / f))
+      camera.position.copy(controls.target).add(off.setFromSpherical(sph)); controls.update()
+    }
+    ctl?.({ rotate: d => move(d, 1), zoom: f => move(0, f), setAuto: v => { controls.autoRotate = v; setAuto(v) } })
 
     const size = () => { const w = el.clientWidth, h = el.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix() }
     const ro = new ResizeObserver(size); ro.observe(el); size()
@@ -118,7 +128,7 @@ export default function Taykazan3D({ a }: { a: Artifact }) {
     const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting }); io.observe(el)
 
     return () => {
-      cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); controls.dispose()
+      ctl?.(null); cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); controls.dispose()
       geos.forEach(g => g.dispose()); bronze.dispose(); dark.dispose(); env.dispose(); pmrem.dispose()
       renderer.dispose(); renderer.domElement.remove()
     }

@@ -2,14 +2,17 @@ import { useEffect, useRef, useState } from 'react'
 import { artifacts, byId, centuryLabel, centuryOf, halls, imagesOf, type Hall } from './data/museum'
 import { useT } from './i18n'
 import { ArtifactMedia, Icon, pad, srcSetOf } from './components'
+import Intro, { wantIntro } from './intro'
 
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
 // ─────────────────────────── Басты бет ───────────────────────────
 export function Home() {
   const { t } = useT()
+  const [intro, setIntro] = useState(wantIntro)
   return (
     <div className="home">
+      {intro && <Intro onDone={() => setIntro(false)} />}
       <Story />
       <section id="s2" className="halls-section" aria-labelledby="halls-h">
         <div className="wrap">
@@ -31,15 +34,16 @@ export function useStory(n: number) {
   const ref = useRef<HTMLElement>(null)
   const [ch, setCh] = useState(0)
   useEffect(() => {
-    const el = ref.current!
-    let raf = 0
+    const el = ref.current!, bar = el.querySelector<HTMLElement>('.story-bar')
+    let raf = 0, last = -1
     const on = () => {
       cancelAnimationFrame(raf)
       raf = requestAnimationFrame(() => {
         const r = el.getBoundingClientRect(), span = r.height - innerHeight
         const p = span > 0 ? Math.min(1, Math.max(0, -r.top / span)) : 0
-        el.style.setProperty('--p', p.toFixed(4))
-        setCh(Math.min(n - 1, Math.floor(p * n)))
+        // Прогресс – тек бір элементтің transform-ы: бүкіл секцияның стилі қайта есептелмейді
+        const v = p.toFixed(4); if (bar && bar.dataset.p !== v) { bar.dataset.p = v; bar.style.transform = `scaleX(${v})` }
+        const c = Math.min(n - 1, Math.floor(p * n)); if (c !== last) { last = c; setCh(c) }
       })
     }
     on()
@@ -80,6 +84,7 @@ function Story() {
   return (
     <section className="story home-story" ref={ref} data-ch={ch} aria-labelledby="hero-h">
       <div className="story-stage">
+        <i className="story-bar" aria-hidden="true" />
         <div className="ring story-ring" aria-hidden="true" />
         <div className="story-obj tk" aria-hidden="true">
           <img src={im.cut!.src} srcSet={srcSetOf(im.cut!.src, im.cut!.w)} sizes="(max-width: 767px) 100vw, 46vw" width={im.cut!.w} height={im.cut!.h} alt="" fetchPriority="high" decoding="async" draggable={false}
