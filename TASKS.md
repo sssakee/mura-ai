@@ -126,4 +126,4 @@
 | T-D09 | Pinterest референсі бойынша скролл-сахна (басты бет, Залдар беті), Cormorant типографиясы, 3D еңкею | 1440/390 px скриншот, `npm run check` | REVIEW | PROGRESS.md 2026-12-20 (4); пайдаланушы қарауы керек |
 | T-D10 | Қаріптер: Onest (мәтін, JUZ40 орнына — D-22), Forum (басты тақырыптар, логотип — D-23), Cormorant курсив екпіні | 1440/390 px скриншот, `npm run check` 14/14 | REVIEW | PROGRESS.md 2026-12-20 (5) |
 | T-D11 | Анимациялы логотип (сызылу, комета, шаңырақ нүктесі, AI чипі) | 4× скриншот, reduced-motion ережесі | REVIEW | D-24; favicon/PNG нұсқалары — T-203 |
-| T-D12 | MURA Guide + Google Gemini (тегін деңгей, Vercel Function, кілт серверде) | Vitest 20/20, e2e 72/72 (fallback) | HUMAN_INPUT | Кілтті пайдаланушы Vercel env-ке енгізеді; содан кейін тірі тест |
+| T-D12 | MURA Guide + Google Gemini (тегін деңгей, Vercel Function, кілт серверде) | Vitest 20/20; тірі сайтта e2e 72/72, Guide «Gemini жауабы · тексеріңіз»; API 3 тілде 200 | REVIEW | Кілтті пайдаланушы Vercel-ге өзі енгізді (2026-12-20); команда телефонда тексереді |
