@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { artifacts, halls } from './data/museum'
 import { filterArtifacts, type Filters } from './search'
 
+const audioFiles = Object.keys(import.meta.glob('../public/audio/*.mp3'))
 const base: Filters = { q: '', hall: 0, audio: false, favOnly: false, sort: 'museum' }
 const ids = (f: Partial<Filters>, favs: string[] = []) => filterArtifacts(artifacts, { ...base, ...f }, 'kk', favs).map(a => a.id)
 
@@ -39,6 +40,10 @@ describe('деректер тұтастығы', () => {
   })
   it('үш тілде атау бос емес', () => {
     for (const a of artifacts) for (const l of ['kk', 'ru', 'en'] as const) expect(a.title[l]).not.toBe('')
+  })
+  it('аудиогид мәтіні бар әр жәдігерде үш тілдің дауыс файлы бар', () => {
+    for (const a of artifacts) if (a.audio) for (const l of ['kk', 'ru', 'en'] as const)
+      expect(audioFiles).toContain(`../public/audio/${a.id}-${l}.mp3`)
   })
 })
 

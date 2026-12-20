@@ -156,8 +156,9 @@ await test('Мәзір: ашу, Escape, сілтеме', `
   document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await wait(400)
   ok($('.tool[aria-controls=drawer]').getAttribute('aria-expanded') === 'false', 'Escape жаппады'); return 'ok'`)
 await test('Аудиогид: ойнатқыш бар, мәтін ашылады', `
-  await go('#/artifact/A05'); await wait(800); const t = $('.text-toggle'); ok($('.transcript') || t, 'ойнатқыш/мәтін жоқ')
-  if (t && !t.hidden) { t.click(); await wait(150) } return $('.play') ? 'ойнату батырмасы бар' : 'тек мәтін (дауыс жоқ — HUMAN_INPUT)'`)
+  await go('#/artifact/A05'); await until(() => $('.player .seek'), 6000); const au = $('.player audio')
+  ok(au && au.duration > 5, 'дауыс файлы жүктелмеді'); ok($('.play'), 'ойнату батырмасы жоқ')
+  $('.text-toggle').click(); await wait(150); ok($('.transcript'), 'мәтін ашылмады'); return 'A05-kk ' + au.duration.toFixed(1) + ' с, мәтін бар'`)
 
 ws.close(); ch.kill(); await sleep(300); rmSync(prof, { recursive: true, force: true })
 const bad = res.filter(r => !r[0])

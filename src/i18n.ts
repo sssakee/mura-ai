@@ -57,9 +57,9 @@ const ui = {
   gaps: ['Әлі тексерілмеген мәліметтер', 'Ещё не проверено', 'Not yet verified'],
   guideQ: ['Ойланып көріңіз', 'Подумайте', 'Think about it'],
   audioNote: [
-    'Көркем баяндау: жәдігер өз атынан сөйлейді, ал ондағы фактілер дереккөзбен тексерілген. Дауыс жазбасы дайындалуда.',
-    'Художественный рассказ от лица предмета; факты проверены по источнику. Аудиозапись готовится.',
-    'A first-person narrative; its facts are checked against the source. The voice recording is in production.',
+    'Көркем баяндау: жәдігер өз атынан сөйлейді, ал ондағы фактілер дереккөзбен тексерілген. Дауыс – ЖИ синтезі (ElevenLabs), мәтіні сайттағы мәтінмен бірдей.',
+    'Художественный рассказ от лица предмета; факты проверены по источнику. Голос синтезирован ИИ (ElevenLabs), текст совпадает с текстом на сайте.',
+    'A first-person narrative; its facts are checked against the source. The voice is AI-generated (ElevenLabs) and reads the text shown here.',
   ],
   save: ['Таңдаулыға қосу', 'В избранное', 'Save'],
   saved: ['Таңдаулыда', 'В избранном', 'Saved'],

@@ -153,7 +153,14 @@ export function AudioPlayer({ a }: { a: Artifact }) {
     return () => removeEventListener('mura:audio', on)
   }, [key, mode])
   useEffect(() => () => { if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel() }, [key])
-  useEffect(() => { setMode('probe'); setPlaying(false); setCur(0); setDur(0) }, [key])
+  // Файл бұл эффекттен бұрын жүктеліп (не қате беріп) үлгеруі мүмкін: күйді элементтің өзінен оқимыз
+  useEffect(() => {
+    const au = el.current
+    setPlaying(false); setCur(0)
+    if (au && au.readyState >= 1) { setMode('file'); setDur(au.duration) }
+    else if (au?.error) fallback()
+    else { setMode('probe'); setDur(0) }
+  }, [key]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const fallback = () => {
     const decide = () => setMode(voiceFor(lang) ? 'tts' : 'none')
