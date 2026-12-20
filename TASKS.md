@@ -109,7 +109,7 @@
 | T-1305 | 14 слайд (PPTX + PDF) | T-1201 | Нақты скриншоттар | TODO |
 | T-1306 | 4 студенттің сөзі (6 мин) | H-02 | Уақыты өлшенді | TODO |
 | T-1307 | 30 сұрақ-жауап | T-1305 | `presentation/questions/` | TODO |
-| T-1401 | Жариялау (Vercel + GitHub) және QR | H-10 | Телефоннан ашылады | REVIEW | Сайт: https://mura-ai-hazel.vercel.app, код: github.com/sssakee/mura-ai (пайдаланушы рұқсатымен, 2026-12-20). e2e тірі сайтта өтті. QR — енді жасауға болады (TODO); нақты телефоннан ашу — команда |
+| T-1401 | Жариялау (Vercel + GitHub) және QR | H-10 | Телефоннан ашылады | REVIEW | Сайт: https://mura-ai-hazel.vercel.app, код: github.com/sssakee/mura-ai (пайдаланушы рұқсатымен, 2026-12-20). e2e тірі сайтта өтті. QR дайын: `public/brand/qr-mura-ai.svg` / `.png` (H деңгейі, BarcodeDetector-пен оқылып, URL сәйкес келді); нақты телефоннан сканерлеу — команда |
 | T-1402 | Offline жинақ, source.zip, website.zip | T-1201 | Желісіз сыналды | REVIEW | `delivery/`; сыртқы сұрау 0, жергілікті серверде ашылды. Желіні нақты өшіріп сынау — команда (QUALITY_CHECKLIST) |
 
 ## Дизайн спецификациясы (MURA_AI_Design_Prompt.md)

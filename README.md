@@ -4,7 +4,7 @@
 Қазақстанның тарихи жәдігерлерінің интерактивті виртуалды музейі.
 Абай атындағы ҚазҰПУ, «Жасанды интеллект негіздері», №9 AI Museum, 2026–2027.
 
-**Сайт:** https://mura-ai-hazel.vercel.app · **Код:** https://github.com/sssakee/mura-ai
+**Сайт:** https://mura-ai-hazel.vercel.app · **Код:** https://github.com/sssakee/mura-ai · **QR:** `public/brand/qr-mura-ai.svg` / `.png`
 
 `main` тармағына push жасалса, Vercel сайтты автоматты түрде қайта жариялайды (Hobby тарифі, 0 ₸).
 
