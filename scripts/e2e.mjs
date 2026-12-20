@@ -20,7 +20,7 @@ ws.addEventListener('message', e => {
   if (m.id) { P.get(m.id)?.(m); P.delete(m.id); return }
   if (m.method === 'Runtime.exceptionThrown') errors.push('JS: ' + (m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text).split('\n')[0])
   if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') errors.push('console: ' + m.params.args.map(a => a.value ?? a.description).join(' ').slice(0, 160))
-  if (m.method === 'Network.responseReceived' && m.params.response.status >= 400 && !/\.mp3(\?|$)/.test(m.params.response.url)) errors.push(`HTTP ${m.params.response.status} ${m.params.response.url}`)
+  if (m.method === 'Network.responseReceived' && m.params.response.status >= 400 && !/\.mp3(\?|$)|\/api\/guide$/.test(m.params.response.url)) errors.push(`HTTP ${m.params.response.status} ${m.params.response.url}`)
 })
 const send = (method, params = {}) => new Promise(r => { const i = ++id; P.set(i, r); ws.send(JSON.stringify({ id: i, method, params })) })
 const js = async (expr) => {
@@ -116,8 +116,8 @@ await test('MURA Guide: ұсыныс, еркін сұрақ, белгісіз с
   $('.guide-suggest .chip').click(); await until(() => log().length > 20)
   const a1 = log().length; type($('.guide-form input'), 'Тайқазан қай жылы құйылған?'); $('.guide-form button[type=submit]').click(); await wait(300)
   ok(/1399/.test(log()), 'жауапта 1399 жоқ'); type($('.guide-form input'), 'кварк глюон плазмасы'); $('.guide-form button[type=submit]').click(); await wait(300)
-  ok(log().length > a1, 'жауап жоқ'); $('.guide-clear').click(); await wait(150); ok(!$('.guide-clear'), 'тазаланбады')
-  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await wait(250); return 'жауап 1399 бар'`)
+  await until(() => !$('.bubble.typing'), 25000); ok(log().length > a1, 'жауап жоқ'); const src = $$('.bubble-tag').at(-1)?.textContent; $('.guide-clear').click(); await wait(150); ok(!$('.guide-clear'), 'тазаланбады')
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await wait(250); return 'жауап 1399 бар; еркін сұраққа: ' + src`)
 
 // ── 7. Карта мен уақыт ──
 await test('Карта: орын таңдау, дәуір, уақыт сызығы, тазалау', `

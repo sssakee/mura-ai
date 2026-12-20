@@ -1,7 +1,8 @@
 import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { artifacts, byId, hallShort, imagesOf, type Artifact, type Img, type Lang } from './data/museum'
 import { LangCtx, useT, type Key } from './i18n'
-import { answer, suggestions, type Answer } from './guide'
+import { answer, detectIntent, suggestions, type Answer } from './guide'
+import { askAI, LIMITS } from './ai'
 
 /** Таңдаулы, қаралғандар және MURA Guide — барлық бетке ортақ */
 export const AppCtx = createContext<{
@@ -220,11 +221,20 @@ function GuidePanel({ open, ctx, onClose }: { open: boolean; ctx?: string; onClo
   const ctxA = ctx ? byId(ctx) : undefined
   useEffect(() => { if (open) setTimeout(() => input.current?.focus(), 60) }, [open])
   useEffect(() => { log.current?.scrollTo({ top: log.current.scrollHeight }) }, [msgs])
-  const ask = (text: string) => {
-    if (!text.trim()) return
-    const a = answer(text, lang, ctx)
-    setMsgs(m => [...m, { me: true, text }, { me: false, text: a.text, a }])
-    setQ('')
+  const [busy, setBusy] = useState(false)
+  // Нақты дерек сұрағы (мерзімі, орны, өлшемі…) — тексерілген қордан бірден; қалғаны — Gemini; ол қолжетімсіз болса — қайтадан қор
+  const ask = async (text: string) => {
+    if (!text.trim() || busy) return
+    const local = answer(text, lang, ctx)
+    const exact = !local.miss && !!detectIntent(text)
+    setMsgs(m => [...m, { me: true, text }]); setQ('')
+    let a = local
+    if (!exact) {
+      setBusy(true)
+      a = await askAI(text, lang, ctx, msgs.slice(-LIMITS.turns).map(m => ({ role: m.me ? 'user' : 'model', text: m.text }))) ?? local
+      setBusy(false)
+    }
+    setMsgs(m => [...m, { me: false, text: a.text, a }])
   }
   return (
     <aside className={`guide ${open ? 'open' : ''}`} role="dialog" aria-modal="false" aria-labelledby="guide-title" hidden={!open}>
@@ -241,10 +251,12 @@ function GuidePanel({ open, ctx, onClose }: { open: boolean; ctx?: string; onClo
         {msgs.map((m, i) => (
           <div key={i} className={`bubble ${m.me ? 'me' : ''} ${m.a?.miss ? 'miss' : ''}`}>
             <p>{m.text}</p>
+            {!m.me && m.a && <p className="bubble-tag">{m.a.ai ? t('srcAI') : t('srcLocal')}</p>}
             {!m.me && m.a?.artifact && !m.a.miss && <a className="bubble-link" href={`#/artifact/${m.a.artifact}`}>{t('openArtifact')} →</a>}
             {!m.me && m.a && m.a.sources.length > 0 && !m.a.miss && <p className="bubble-src">{t('source')}: <a href={m.a.sources[0].url} target="_blank" rel="noreferrer">{m.a.sources[0].title} ↗</a></p>}
           </div>
         ))}
+        {busy && <p className="bubble typing" aria-label={t('thinking')}><i /><i /><i /></p>}
       </div>
       <div className="guide-suggest">
         {suggestions(lang, ctx).map(s => <button key={s} className="chip" onClick={() => ask(s)}>{s}</button>)}
@@ -252,8 +264,9 @@ function GuidePanel({ open, ctx, onClose }: { open: boolean; ctx?: string; onClo
       <form className="guide-form" onSubmit={e => { e.preventDefault(); ask(q) }}>
         <label className="sr" htmlFor="guide-q">{t('guidePh')}</label>
         <input id="guide-q" ref={input} value={q} onChange={e => setQ(e.target.value)} placeholder={t('guidePh')} autoComplete="off" />
-        <button className="btn btn-primary" type="submit">{t('send')}</button>
+        <button className="btn btn-primary" type="submit" disabled={busy}>{t('send')}</button>
       </form>
+      <p className="guide-note">{t('guideNote')}</p>
       {msgs.length > 0 && <button className="link-btn guide-clear" onClick={() => setMsgs([])}>{t('clearChat')}</button>}
     </aside>
   )

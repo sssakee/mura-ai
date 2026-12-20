@@ -39,6 +39,7 @@ npm run preview    # жинақты жергілікті көру (интерн�
 - `src/pages.tsx` — қалған беттер (каталог, паспорт, карта, викторина, коллекция, жоба туралы).
 - `src/components.tsx` — Layout, логотип, иконкалар, карточка, аудиоплеер, MURA Guide панелі.
 - `src/guide.ts` — MURA Guide: кілт сөзге негізделген жергілікті білім қоры (генеративті ЖИ емес).
+- `src/ai.ts` + `api/guide.ts` — Guide-тың генеративті бөлігі: Google Gemini (тегін деңгей) Vercel Function арқылы. Кілт тек Vercel орта айнымалысында (`GEMINI_API_KEY`), клиентте жоқ. Қолжетімсіз болса — жергілікті қор.
 - `src/data/geo.ts` — Қазақстан шекарасы (Natural Earth) + орындар (Wikidata). `src/data/quiz.ts` — 30 сұрақ.
 - `src/taykazan3d.tsx` — three.js көрнекі реконструкциясы, тек «3D» басылғанда жүктеледі.
 - `research/licenses/images.md` — сурет лицензиялары. `ASSET_GAPS.md` — жетіспейтін медиа.

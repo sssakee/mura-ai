@@ -1,10 +1,10 @@
-// MURA Guide — генеративті модель ЕМЕС. Сұрақты қалыпқа келтіріп, museum.ts ішіндегі тексерілген
+// MURA Guide-тың жергілікті бөлігі — генеративті модель ЕМЕС (генеративті бөлігі: src/ai.ts + api/guide.ts). Сұрақты қалыпқа келтіріп, museum.ts ішіндегі тексерілген
 // деректен жауап құрастырады. Қорда жоқ мәліметті ойдан шығармайды: нақтылауды ұсынады.
 import { artifacts, byId, halls, type Artifact, type L, type Lang, type Source } from './data/museum'
 import { norm } from './search'
 
 export type Intent = 'when' | 'kept' | 'found' | 'made' | 'material' | 'size' | 'who' | 'facts' | 'about'
-export interface Answer { text: string; artifact?: string; sources: Source[]; intent?: Intent; miss?: boolean }
+export interface Answer { text: string; artifact?: string; sources: Source[]; intent?: Intent; miss?: boolean; ai?: boolean }
 
 // Кілт сөздер norm() арқылы қалыпқа келтірілген түрде салыстырылады
 const INTENTS: [Intent, string[]][] = [
