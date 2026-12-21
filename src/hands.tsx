@@ -6,17 +6,20 @@ import { createTracker, palmX, pose, type HandEvent, type Pose, type Pt } from '
 import { useT } from './i18n'
 import { Icon } from './components'
 
-const MODEL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task'
+// Алдымен сайттың өз доменінен (Vercel проксиі), болмаса Google-дың ресми URL-інен
+const MODELS = ['mediapipe/hand_landmarker.task', 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task']
 const LINKS = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [5, 9], [9, 10], [10, 11], [11, 12], [9, 13], [13, 14], [14, 15], [15, 16], [13, 17], [17, 18], [18, 19], [19, 20], [0, 17]]
 export const emitHand = (e: HandEvent) => dispatchEvent(new CustomEvent<HandEvent>('mura:hand', { detail: e }))
 
 type Phase = 'ask' | 'loading' | 'on' | 'denied' | 'fail' | 'nosupport'
+const errText = (e: unknown) => String((e as Error)?.message ?? e).slice(0, 160)
 
 export default function HandControl({ mode, onClose }: { mode: 'gallery' | 'rotate'; onClose: () => void }) {
   const { t } = useT()
   const [phase, setPhase] = useState<Phase>('ask')
   const [cur, setCur] = useState<Pose | null>(null)
-  const [run, setRun] = useState(false)
+  const [run, setRun] = useState(0)
+  const [why, setWhy] = useState('')
   const video = useRef<HTMLVideoElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const modeRef = useRef(mode); modeRef.current = mode
@@ -40,14 +43,21 @@ export default function HandControl({ mode, onClose }: { mode: 'gallery' | 'rota
     ;(async () => {
       // ideal – қатаң өлшем емес: кей камера (телефон, ескі веб-камера) 640×480 бермесе де ағын ашылады
       try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false }) }
-      catch { if (!dead) setPhase('denied'); return }
+      catch (e) { if (!dead) { setWhy(errText(e)); setPhase('denied') } return }
       try {
         const { FilesetResolver, HandLandmarker } = await import('@mediapipe/tasks-vision')
         const fs = await FilesetResolver.forVisionTasks(new URL(`mediapipe/${__MP_VER__}`, document.baseURI).href)
-        const opts = (delegate: 'GPU' | 'CPU') => ({ baseOptions: { modelAssetPath: MODEL, delegate }, runningMode: 'VIDEO' as const, numHands: 1 })
-        make = (d: 'GPU' | 'CPU') => HandLandmarker.createFromOptions(fs, opts(d))
+        // Модель бір рет жүктеледі (екі көзден), содан соң GPU, болмаса CPU
+        let buf: Uint8Array | null = null, last: unknown
+        for (const m of MODELS) {
+          try { const r = await fetch(new URL(m, document.baseURI)); if (!r.ok) throw Error(`HTTP ${r.status}`); buf = new Uint8Array(await r.arrayBuffer()); break }
+          catch (e) { last = e }
+        }
+        if (!buf) throw Error(`модель: ${errText(last)}`)
+        const model = buf
+        make = (delegate: 'GPU' | 'CPU') => HandLandmarker.createFromOptions(fs, { baseOptions: { modelAssetBuffer: model, delegate }, runningMode: 'VIDEO', numHands: 1 })
         hl = await make('GPU').catch(() => { gpu = false; return make('CPU') })
-      } catch { if (!dead) setPhase('fail'); stream.getTracks().forEach(s => s.stop()); return }
+      } catch (e) { console.error('[MURA hand]', e); if (!dead) { setWhy(errText(e)); setPhase('fail') } stream.getTracks().forEach(s => s.stop()); return }
       if (dead) { hl.close(); stream.getTracks().forEach(s => s.stop()); return }
       // iOS (Safari да, iPhone-дағы Chrome да WebKit): бейне ішкі, дыбыссыз болмаса ойнамайды
       const v = video.current!; v.muted = true; v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.srcObject = stream
@@ -69,8 +79,8 @@ export default function HandControl({ mode, onClose }: { mode: 'gallery' | 'rota
         catch {
           // GPU кей браузерде (әсіресе WebKit) іске қосылып, кейін істемей қалады – бір рет CPU-ға ауысамыз
           if (++errs < 3) return
-          if (gpu) { gpu = false; swapping = true; hl!.close(); make('CPU').then(x => { hl = x; errs = 0; swapping = false }, () => { if (!dead) setPhase('fail') }) }
-          else if (!dead) { cancelAnimationFrame(raf); setPhase('fail') }
+          if (gpu) { gpu = false; swapping = true; hl!.close(); make('CPU').then(x => { hl = x; errs = 0; swapping = false }, e => { if (!dead) { setWhy(errText(e)); setPhase('fail') } }) }
+          else if (!dead) { cancelAnimationFrame(raf); setWhy('detect'); setPhase('fail') }
           return
         }
         const c = canvas.current!; ctx.clearRect(0, 0, c.width, c.height)
@@ -120,12 +130,16 @@ export default function HandControl({ mode, onClose }: { mode: 'gallery' | 'rota
           <p>{t('handAsk')}</p>
           <p className="small muted">{t('handPrivacy')}</p>
           <div className="hand-ask-btns">
-            <button ref={allow} className="btn btn-primary" onClick={() => { if (!navigator.mediaDevices?.getUserMedia) { setPhase('nosupport'); return } setPhase('loading'); setRun(true) }}>{t('handAllow')}</button>
+            <button ref={allow} className="btn btn-primary" onClick={() => { if (!navigator.mediaDevices?.getUserMedia) { setPhase('nosupport'); return } setPhase('loading'); setRun(1) }}>{t('handAllow')}</button>
             <button className="btn btn-ghost" onClick={onClose}>{t('handCancel')}</button>
           </div>
         </> : <>
           <p role="alert">{t(phase === 'denied' ? 'handNoCam' : phase === 'nosupport' ? 'handNoSupport' : 'handFail')}</p>
-          <div className="hand-ask-btns"><button className="btn btn-ghost" onClick={onClose}>{t('handCancel')}</button></div>
+          {why && <p className="hand-why">{why}</p>}
+          <div className="hand-ask-btns">
+            {phase !== 'nosupport' && <button className="btn btn-primary" onClick={() => { setWhy(''); setPhase('loading'); setRun(r => r + 1) }}>{t('handRetry')}</button>}
+            <button className="btn btn-ghost" onClick={onClose}>{t('handCancel')}</button>
+          </div>
         </>}
       </div>
     </div>

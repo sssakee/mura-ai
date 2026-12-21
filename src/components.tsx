@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { artifacts, byId, hallShort, imagesOf, type Artifact, type Img, type Lang } from './data/museum'
 import { LangCtx, useT, type Key } from './i18n'
+import { Tour, openTour } from './tour'
 import { answer, detectIntent, suggestions, type Answer } from './guide'
 import { askAI, LIMITS } from './ai'
 
@@ -33,6 +34,7 @@ const P: Record<string, ReactNode> = {
   handSwipe: <><path d="M8 13V6.5a1.5 1.5 0 0 1 3 0V11M11 11V4.5a1.5 1.5 0 0 1 3 0V11M14 11V6a1.5 1.5 0 0 1 3 0v7.5c0 4-2.6 7-6.5 7-3 0-5-1.7-6-4.2L3.1 12a1.4 1.4 0 0 1 2.4-1.4L8 13" /><path d="M18.5 3.5h4M21 1.5l1.5 2L21 5.5M5.5 3.5h-4M3 1.5l-1.5 2L3 5.5" /></>,
   pinch: <><path d="M7 21v-4.5c0-1.6.7-2.8 2-3.8l5.2-4.2a1.9 1.9 0 0 1 2.5 2.8L13.4 14" /><path d="M10.6 11.3 8 6.3a1.8 1.8 0 0 1 3.2-1.7l2.4 4.3" /><path d="M18.5 3.5l1.5-1.5M20 7h2" /></>,
   fist: <><path d="M6.5 11V9.5a1.5 1.5 0 0 1 3 0V11M9.5 10V8.5a1.5 1.5 0 0 1 3 0V10M12.5 10V8.8a1.5 1.5 0 0 1 3 0V10M15.5 10.3a1.5 1.5 0 0 1 3 0V14c0 3.6-2.6 6.5-6.2 6.5S6 17.6 6 14v-1" /><path d="M6 14.5h4a1.6 1.6 0 0 0 0-3.2H6.5" /></>,
+  help: <><circle cx="12" cy="12" r="9" /><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.8M12 17.2v.1" /></>,
   cube: <><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9Z" /><path d="m4 7.5 8 4.5 8-4.5M12 12v9" /></>,
   list: <path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" />,
   link: <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />,
@@ -409,6 +411,7 @@ export function Layout({ route, children }: { route: string[]; children: ReactNo
                 {LANGS.map(([l, label]) => <button key={l} aria-pressed={lang === l} onClick={() => { setLang(l); setLangOpen(false); langBtn.current?.focus() }}>{label}</button>)}
               </div>}
             </div>
+            <button className="tool" data-tour-help onClick={openTour} aria-label={t('tourHelp')} title={t('tourHelp')}><Icon name="help" /></button>
             <button className="tool" onClick={e => { opener.current = e.currentTarget; setGuide(g => ({ open: !g.open, ctx: page === 'artifact' || page === 'tour' ? currentArtifact(route) : undefined })) }} aria-expanded={guide.open} aria-label="MURA Guide"><Icon name="chat" /></button>
             <a className="tool" href="#/collection" aria-label={`${t('favs')}: ${favs.length}`}>
               <Icon name="heart" />{favs.length > 0 && <span className="count" aria-hidden="true">{favs.length}</span>}
@@ -425,13 +428,17 @@ export function Layout({ route, children }: { route: string[]; children: ReactNo
           {MORE.map(([href, k], i) => <a key={href} href={href}><span>{pad(i + 1)}</span>{t(k)}</a>)}
         </nav>
         <div className="drawer-foot">
-          <button className="btn btn-ghost" onClick={() => { setMenu(false); setGuide({ open: true, ctx: currentArtifact(route) }) }}>MURA Guide</button>
+          <div className="drawer-btns">
+            <button className="btn btn-ghost" onClick={() => { setMenu(false); setGuide({ open: true, ctx: currentArtifact(route) }) }}>MURA Guide</button>
+            <button className="btn btn-ghost" onClick={() => { setMenu(false); setTimeout(openTour, 300) }}><Icon name="help" size={18} />{t('tourHelp')}</button>
+          </div>
           <p className="muted small">{t('slogan1')} {t('slogan2')}</p>
         </div>
       </div>
 
       <main id="main" tabIndex={-1}>{children}</main>
 
+      <Tour page={page} />
       <GuidePanel open={guide.open} ctx={guide.ctx} onClose={() => { setGuide(g => ({ ...g, open: false })); opener.current?.focus() }} />
 
       {!glass && <footer className="site-footer">

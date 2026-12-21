@@ -205,6 +205,8 @@ const ui = {
   handLoading: ['Модель жүктелуде…', 'Загрузка модели…', 'Loading the model…'],
   handNoCam: ['Камераға рұқсат берілмеді немесе камера табылмады. Тінтуір мен батырмалар бұрынғыдай жұмыс істейді.', 'Нет доступа к камере или камера не найдена. Мышь и кнопки работают как прежде.', 'No camera access or no camera found. Mouse and buttons still work.'],
   handFail: ['Қол тану моделі жүктелмеді (интернетті тексеріңіз). Тінтуір мен батырмалар жұмыс істейді.', 'Не удалось загрузить модель (проверьте интернет). Мышь и кнопки работают.', 'The hand model could not load (check the connection). Mouse and buttons still work.'],
+  tourHelp: ['Нұсқаулық', 'Подсказки', 'Help'],
+  handRetry: ['Қайталау', 'Повторить', 'Try again'],
   handNoSupport: ['Бұл браузер камераға рұқсат бермейді (мысалы, Instagram не Telegram ішіндегі браузер). Сайтты Safari, Chrome не Edge-те ашыңыз.', 'Этот браузер не даёт доступ к камере (например, встроенный браузер Instagram или Telegram). Откройте сайт в Safari, Chrome или Edge.', 'This browser does not allow camera access (e.g. the in-app browser of Instagram or Telegram). Open the site in Safari, Chrome or Edge.'],
   handNoHand: ['Қолыңызды көрсетіңіз', 'Покажите руку', 'Show your hand'],
   handStop: ['Камераны өшіру', 'Выключить камеру', 'Turn off camera'],

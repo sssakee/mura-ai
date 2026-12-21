@@ -39,7 +39,7 @@ const HELPERS = `
 `
 await send('Runtime.enable'); await send('Network.enable'); await send('Page.enable')
 // Кіріспе көрініс әдепкіде өткізіледі; оның өз тесті төменде
-await send('Page.addScriptToEvaluateOnNewDocument', { source: `if (!location.search.includes('intro')) sessionStorage.setItem('mura.intro', '1')` })
+await send('Page.addScriptToEvaluateOnNewDocument', { source: `if (!location.search.includes('intro')) sessionStorage.setItem('mura.intro', '1'); if (!location.search.includes('tour')) localStorage.setItem('mura.tour', JSON.stringify(['home','museum','gallery','catalog','artifact','map','quiz','collection','tour','about']))` })
 const res = []
 async function test(name, expr) {
   const before = errors.length
@@ -196,6 +196,17 @@ await test('Аудиогид: ойнатқыш бар, мәтін ашылады
   await go('#/artifact/A05'); await until(() => $('.player .seek'), 6000); const au = $('.player audio')
   ok(au && au.duration > 5, 'дауыс файлы жүктелмеді'); ok($('.play'), 'ойнату батырмасы жоқ')
   $('.text-toggle').click(); await wait(150); ok($('.transcript'), 'мәтін ашылмады'); return 'A05-kk ' + au.duration.toFixed(1) + ' с, мәтін бар'`)
+
+// ── 11. Бет нұсқаулығы ──
+await js(`localStorage.removeItem('mura.tour')`); await send('Page.navigate', { url: BASE + '?tour#/catalog' }); await sleep(2600)
+await test('Нұсқаулық: алғаш кіргенде ашылады, қадам ауысады, Escape жабады', `
+  await until(() => $('.tour-card'), 4000); ok($('.tour-spot:not(.center)'), 'жарық нысанда емес')
+  const c1 = $('.tour-count').textContent; $('.tour-btns .btn-primary').click(); await wait(500)
+  ok($('.tour-count').textContent !== c1, 'қадам ауыспады')
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await wait(300)
+  ok(!$('.tour'), 'жабылмады'); ok(JSON.parse(localStorage.getItem('mura.tour')).includes('catalog'), 'есте сақталмады')
+  $('[data-tour-help]').click(); await wait(400); ok($('.tour-card'), '«?» ашпады')
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await wait(300); return c1.trim() + ' → келесі, қайта ашу ok'`)
 
 ws.close(); ch.kill(); await sleep(300); rmSync(prof, { recursive: true, force: true })
 const bad = res.filter(r => !r[0])
